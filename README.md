@@ -1,25 +1,19 @@
-# dosya_arama
+# File Search Utility
 
-> Bu depo, **50_otomasyon_projesi.zip** paketinden otomatik olarak oluşturuldu.
+A small Python command-line utility for searching files.
 
-## Dosyalar
-
-| Dosya | Açıklama |
-|-------|----------|
-| `dosya_arama.py` | Python kaynağı |
-| `README.md` | Bu belge |
-| `LICENSE` | MIT lisansı |
-
-## Çalıştırma
+## Run
 
 ```bash
 python dosya_arama.py
 ```
 
-## Kaynak
+## Project files
 
-Depo: https://github.com/e19405739-oss/dosya_arama
+- `dosya_arama.py` — Python source code.
+- `README.md` — Project documentation.
+- `LICENSE` — MIT license.
 
-## Lisans
+## License
 
-Bu proje [MIT](LICENSE) lisansı ile dağıtılmaktadır.
+MIT. See [LICENSE](LICENSE).
