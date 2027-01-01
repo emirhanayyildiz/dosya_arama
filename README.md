@@ -1,6 +1,19 @@
 # File Search Utility
 
-A small Python command-line utility for searching files.
+A local Python desktop tool for finding files by name within a selected folder.
+
+## Features
+
+- Recursively search file names under a chosen directory.
+- Case-insensitive substring matching.
+- Do not follow symbolic links.
+- Limit output to 500 results.
+- No network access and no external dependencies.
+
+## Requirements
+
+- Python 3.10+
+- Tkinter
 
 ## Run
 
@@ -8,11 +21,15 @@ A small Python command-line utility for searching files.
 python dosya_arama.py
 ```
 
-## Project files
+## Tests
 
-- `dosya_arama.py` — Python source code.
-- `README.md` — Project documentation.
-- `LICENSE` — MIT license.
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Privacy
+
+Search is performed locally on the selected folder. File contents are not uploaded or read.
 
 ## License
 

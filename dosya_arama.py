@@ -1,54 +1,82 @@
-"""
-dosya_arama - Dosya Arama Aracı
-Otomatik oluşturulmuş Tkinter arayüzlü otomasyon aracı.
-"""
-
-import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
-import os, sys, threading, time, datetime, json, random, re, hashlib, shutil
+import os
+from pathlib import Path
 
 
-class App:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("4. Dosya Arama Aracı")
-        self.root.geometry("640x480")
-        self.build_ui()
+MAX_RESULTS = 500
 
-    def build_ui(self):
-        ttk.Label(self.root, text="4. Dosya Arama Aracı", font=("Segoe UI", 16, "bold")).pack(pady=10)
-        ttk.Label(self.root, text="Belirtilen isimde dosya arar", wraplength=600).pack(pady=5)
 
-        frame = ttk.Frame(self.root)
-        frame.pack(pady=10, fill="x", padx=20)
+def find_files(root, query, max_results=MAX_RESULTS):
+    """Search file names under a selected directory without following symlinks."""
+    directory = Path(root)
+    if not directory.is_dir():
+        raise NotADirectoryError("Geçerli bir klasör seçin.")
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Arama metni boş olamaz.")
+    if len(query) > 255:
+        raise ValueError("Arama metni en fazla 255 karakter olabilir.")
+    if isinstance(max_results, bool) or not isinstance(max_results, int) or not 1 <= max_results <= MAX_RESULTS:
+        raise ValueError(f"Sonuç sınırı 1 ile {MAX_RESULTS} arasında olmalıdır.")
 
-        ttk.Label(frame, text="Girdi / Parametre:").pack(anchor="w")
-        self.entry = ttk.Entry(frame)
-        self.entry.pack(fill="x", pady=5)
+    needle = query.strip().casefold()
+    matches = []
+    for current_root, directories, filenames in os.walk(directory, followlinks=False):
+        directories[:] = [
+            name for name in directories
+            if not (Path(current_root) / name).is_symlink()
+        ]
+        for filename in filenames:
+            candidate = Path(current_root) / filename
+            if needle in filename.casefold() and not candidate.is_symlink():
+                matches.append(candidate)
+                if len(matches) >= max_results:
+                    return matches
+    return matches
 
-        ttk.Button(self.root, text="Çalıştır", command=self.run_task).pack(pady=10)
-        ttk.Label(self.root, text="Çıktı:").pack(anchor="w", padx=20)
 
-        self.output = tk.Text(self.root, height=15)
-        self.output.pack(fill="both", expand=True, padx=20, pady=10)
+def run_app():
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
 
-    def log(self, msg):
-        self.output.insert("end", f"[{datetime.datetime.now():%H:%M:%S}] {msg}\n")
-        self.output.see("end")
+    root = tk.Tk()
+    root.title("Dosya Arama")
+    root.geometry("700x480")
 
-    def run_task(self):
-        value = self.entry.get().strip()
-        threading.Thread(target=self._work, args=(value,), daemon=True).start()
+    selected_directory = tk.StringVar()
+    query = tk.StringVar()
+    toolbar = ttk.Frame(root, padding=12)
+    toolbar.pack(fill="x")
+    ttk.Label(toolbar, text="Klasör").grid(row=0, column=0, sticky="w")
+    ttk.Entry(toolbar, textvariable=selected_directory, width=56).grid(row=0, column=1, sticky="ew", padx=6)
 
-    def _work(self, value):
+    def choose_directory():
+        chosen = filedialog.askdirectory(title="Aranacak klasörü seç")
+        if chosen:
+            selected_directory.set(chosen)
+
+    ttk.Button(toolbar, text="Gözat", command=choose_directory).grid(row=0, column=2)
+    ttk.Label(toolbar, text="Dosya adında ara").grid(row=1, column=0, sticky="w", pady=(10, 0))
+    ttk.Entry(toolbar, textvariable=query, width=40).grid(row=1, column=1, sticky="ew", padx=6, pady=(10, 0))
+    toolbar.columnconfigure(1, weight=1)
+
+    output = tk.Listbox(root)
+    output.pack(fill="both", expand=True, padx=12, pady=8)
+    status = ttk.Label(root, text="Bir klasör seçin ve dosya adı girin.")
+    status.pack(fill="x", padx=12, pady=(0, 10))
+
+    def search():
         try:
-            self.log(f"Aranıyor: {value}")
-            self.log("  bulundu: /home/user/docs/" + (value or "x") + ".txt")
-        except Exception as e:
-            self.log(f"HATA: {e}")
+            results = find_files(selected_directory.get(), query.get())
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Arama yapılamadı", str(exc))
+            return
+        output.delete(0, tk.END)
+        for result in results:
+            output.insert(tk.END, str(result))
+        status.config(text=f"{len(results)} sonuç gösteriliyor (en fazla {MAX_RESULTS}).")
+
+    ttk.Button(toolbar, text="Ara", command=search).grid(row=1, column=2, pady=(10, 0))
+    root.mainloop()
 
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    App(root)
-    root.mainloop()
+    run_app()
